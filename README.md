@@ -86,7 +86,7 @@ To work on BKos, you will need:
 
 Clone the repository
 
-git clone https://github.com/YOUR_USERNAME/BKos.git
+git clone https://github.com/BazouK42/BKos.git
 cd BKos
 
 Build and run
