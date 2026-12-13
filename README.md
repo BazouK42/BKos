@@ -19,7 +19,7 @@ This project is also an opportunity to experiment with assembly language, kernel
 🎯 Goals
 
 - [x] Create the GitHub repository.
-- [ ] Set up the development environment.
+- [x] Set up the development environment.
 - [ ] Implement a basic bootloader.
 - [ ] Develop the first kernel.
 - [ ] Implement basic screen output.
