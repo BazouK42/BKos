@@ -4,9 +4,9 @@
 
 ASM = nasm
 
-SCR_DIR = scr
-BOOT_DIR = $(SCR_DIR)/boot
-KERNEL_DIR = $(SCR_DIR)/kernel
+SRC_DIR = src
+BOOT_DIR = $(SRC_DIR)/boot
+KERNEL_DIR = $(SRC_DIR)/kernel
 BUILD_DIR = build
 
 
