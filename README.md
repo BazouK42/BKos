@@ -20,7 +20,7 @@ This project is also an opportunity to experiment with assembly language, kernel
 
 - [x] Create the GitHub repository.
 - [x] Set up the development environment.
-- [ ] Implement a basic bootloader.
+- [x] Implement a basic bootloader.
 - [ ] Develop the first kernel.
 - [ ] Implement basic screen output.
 - [ ] Set up interrupt handling.
