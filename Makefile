@@ -1,11 +1,61 @@
-ASM=nasm
+# ==========================================
+# Configuration de BKos
+# ==========================================
 
-SRC_DIR=src
-BUILD_DIR=build
+ASM = nasm
 
-$(BUILD_DIR)/boot_floppy.img: $(BUILD_DIR)/boot.bin
-	cp $(BUILD_DIR)/boot.bin $(BUILD_DIR)/boot_floppy.img
-	truncate -s 1440k $(BUILD_DIR)/boot_floppy.img
+SCR_DIR = scr
+BOOT_DIR = $(SCR_DIR)/boot
+KERNEL_DIR = $(SCR_DIR)/kernel
+BUILD_DIR = build
 
-$(BUILD_DIR)/boot.bin: $(SRC_DIR)/boot.asm
-	$(ASM) $(SRC_DIR)/boot.asm -f bin -o $(BUILD_DIR)/boot.bin
+
+# ==========================================
+# Cibles principales
+# ==========================================
+
+.PHONY: all clean
+
+all: $(BUILD_DIR)/boot_floppy.img
+
+
+# ==========================================
+# Creation du dossier build
+# ==========================================
+
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)
+
+
+# ==========================================
+# Compilation du bootloader
+# ==========================================
+
+$(BUILD_DIR)/boot.bin: $(BOOT_DIR)/boot.asm | $(BUILD_DIR)
+	$(ASM) $< -f bin -o $@
+
+
+# ==========================================
+# Compilation de Stage 2
+# ==========================================
+
+$(BUILD_DIR)/stage2.bin: $(BOOT_DIR)/stage2.asm | $(BUILD_DIR)
+	$(ASM) $< -f bin -o $@
+
+
+# ==========================================
+# Creation de l'image disque
+# ==========================================
+
+$(BUILD_DIR)/boot_floppy.img: $(BUILD_DIR)/boot.bin $(BUILD_DIR)/stage2.bin
+	cp $(BUILD_DIR)/boot.bin $@
+	truncate -s 1440k $@
+	dd if=$(BUILD_DIR)/stage2.bin of=$@ bs=512 seek=1 conv=notrunc status=none
+
+
+# ==========================================
+# Nettoyage des fichiers compiles
+# ==========================================
+
+clean:
+	rm -f $(BUILD_DIR)/*
