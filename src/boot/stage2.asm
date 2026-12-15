@@ -23,22 +23,27 @@ start:
     mov si, msg_loaded
     call puts
 
-    ; Verifier la prise en charge du mode 64 bits
+    ; Verifier le mode 64 bits
     call check_long_mode
 
-    jc .unsupported
+    jc start_unsupported
 
     mov si, msg_supported
     call puts
-    jmp .continue
 
-.unsupported:
+    ; Charger la GDT
+    call load_gdt
+
+    mov si, msg_gdt_loaded
+    call puts
+
+    jmp start_continue
+
+start_unsupported:
     mov si, msg_unsupported
     call puts
 
-.continue:
-
-    ; Confirmer le chargement multi-secteurs
+start_continue:
     mov si, msg_ready
     call puts
 
@@ -50,10 +55,6 @@ start:
 
 ; ==========================================
 ; Detection du mode long 64 bits
-;
-; Retour :
-; CF = 0 : mode long supporte
-; CF = 1 : mode long non supporte
 ; ==========================================
 
 check_long_mode:
@@ -77,27 +78,36 @@ check_long_mode:
     xor eax, ecx
     test eax, 1 << 21
 
-    jz .unsupported
+    jz check_long_mode_unsupported
 
     ; Verifier les fonctions CPUID etendues
     mov eax, 0x80000000
     cpuid
 
     cmp eax, 0x80000001
-    jb .unsupported
+    jb check_long_mode_unsupported
 
     ; Verifier le bit Long Mode
     mov eax, 0x80000001
     cpuid
 
     test edx, 1 << 29
-    jz .unsupported
+    jz check_long_mode_unsupported
 
     clc
     ret
 
-.unsupported:
+check_long_mode_unsupported:
     stc
+    ret
+
+
+; ==========================================
+; Chargement de la GDT
+; ==========================================
+
+load_gdt:
+    o32 lgdt [gdt_descriptor]
     ret
 
 
@@ -110,18 +120,18 @@ puts:
     push bx
     push si
 
-.loop:
+puts_loop:
     lodsb
     test al, al
-    jz .done
+    jz puts_done
 
     mov ah, 0x0E
     mov bh, 0
     int 0x10
 
-    jmp .loop
+    jmp puts_loop
 
-.done:
+puts_done:
     pop si
     pop bx
     pop ax
@@ -141,12 +151,55 @@ msg_supported:
 msg_unsupported:
     db "BKos: 64-bit CPU not supported!", ENDL, 0
 
+msg_gdt_loaded:
+    db "BKos: GDT successfully loaded!", ENDL, 0
+
 msg_ready:
     db "BKos: Multi-sector loading confirmed!", ENDL, 0
+
 
 ; Completer le premier secteur
 times 512 - ($ - $$) db 0
 
-; Deuxieme secteur : reserve pour les prochaines etapes
+; ==========================================
+; Deuxieme secteur
+; ==========================================
+
 msg_extended:
     db "BKos: Extended Stage 2 sector loaded!", ENDL, 0
+
+
+; ==========================================
+; Global Descriptor Table
+; ==========================================
+
+align 8
+
+gdt_start:
+
+; Descripteur nul
+gdt_null:
+    dq 0
+
+; Segment de code 32 bits
+gdt_code_32:
+    dq 0x00CF9A000000FFFF
+
+; Segment de donnees 32 bits
+gdt_data_32:
+    dq 0x00CF92000000FFFF
+
+; Segment de code 64 bits
+gdt_code_64:
+    dq 0x00AF9A000000FFFF
+
+; Segment de donnees 64 bits
+gdt_data_64:
+    dq 0x00CF92000000FFFF
+
+gdt_end:
+
+; Descripteur de la GDT
+gdt_descriptor:
+    dw gdt_end - gdt_start - 1
+    dd gdt_start
