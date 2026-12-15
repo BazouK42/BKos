@@ -1,3 +1,4 @@
+
 org 0x7E00
 bits 16
 
@@ -8,7 +9,6 @@ bits 16
 ; ==========================================
 
 start:
-    ; Initialiser les registres et la pile
     cli
 
     xor ax, ax
@@ -20,12 +20,15 @@ start:
     cld
     sti
 
-    ; Afficher le message de confirmation
+    ; Message du premier secteur
     mov si, msg_loaded
     call puts
 
-    ; Stage 2 est pret
     mov si, msg_ready
+    call puts
+
+    ; Message situe dans le deuxieme secteur
+    mov si, msg_extended
     call puts
 
 .halt:
@@ -35,7 +38,6 @@ start:
 
 ; ==========================================
 ; Fonction d'affichage
-; DS:SI = adresse de la chaine
 ; ==========================================
 
 puts:
@@ -61,7 +63,7 @@ puts:
     ret
 
 ; ==========================================
-; Messages
+; Messages du premier secteur
 ; ==========================================
 
 msg_loaded:
@@ -69,3 +71,13 @@ msg_loaded:
 
 msg_ready:
     db "BKos: Stage 2 is ready.", ENDL, 0
+
+; Completer le premier secteur jusqu'a 512 octets
+times 512 - ($ - $$) db 0
+
+; ==========================================
+; Deuxieme secteur
+; ==========================================
+
+msg_extended:
+    db "BKos: Multi-sector loading confirmed!", ENDL, 0

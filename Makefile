@@ -48,8 +48,8 @@ $(BUILD_DIR)/stage2.bin: $(BOOT_DIR)/stage2.asm | $(BUILD_DIR)
 # ==========================================
 
 $(BUILD_DIR)/boot_floppy.img: $(BUILD_DIR)/boot.bin $(BUILD_DIR)/stage2.bin
-	@test "$$(wc -c < $(BUILD_DIR)/stage2.bin)" -le 512 || \
-		(echo "ERROR: stage2.bin exceeds 512 bytes"; exit 1)
+	@test "$$(wc -c < $(BUILD_DIR)/stage2.bin)" -le 8192 || \
+		(echo "ERROR: stage2.bin exceeds 8192 bytes"; exit 1)
 	cp $(BUILD_DIR)/boot.bin $@
 	truncate -s 1440k $@
 	dd if=$(BUILD_DIR)/stage2.bin of=$@ bs=512 seek=1 conv=notrunc status=none
