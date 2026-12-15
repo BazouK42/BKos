@@ -47,6 +47,9 @@ start_continue:
     mov si, msg_ready
     call puts
 
+    ; Passer en mode protege 32 bits
+    call enter_protected_mode
+
 .halt:
     cli
     hlt
@@ -203,3 +206,68 @@ gdt_end:
 gdt_descriptor:
     dw gdt_end - gdt_start - 1
     dd gdt_start
+
+; ==========================================
+; Passage en mode protege 32 bits
+; ==========================================
+
+enter_protected_mode:
+
+    cli
+
+    ; Activer le bit PE du registre CR0
+    mov eax, cr0
+    or eax, 1
+    mov cr0, eax
+
+    ; Saut lointain vers le segment de code 32 bits
+    jmp dword 0x08:protected_mode_entry
+
+; ==========================================
+; Mode protege 32 bits
+; ==========================================
+
+bits 32
+
+protected_mode_entry:
+
+    ; Initialiser les segments de donnees
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+
+    ; Initialiser la pile
+    mov esp, 0x90000
+
+    ; Afficher un message dans la memoire VGA
+    mov edi, 0xB8000
+
+    mov esi, protected_message
+
+.print:
+    lodsb
+    test al, al
+    jz protected_halt
+
+    ; Caractere
+    mov [edi], al
+
+    ; Attribut : texte blanc sur fond noir
+    mov byte [edi + 1], 0x0F
+
+    add edi, 2
+    jmp .print
+
+protected_halt:
+    cli
+
+.halt:
+    hlt
+    jmp .halt
+
+; Message VGA
+protected_message:
+    db "BKos: Protected mode 32-bit active!", 0
