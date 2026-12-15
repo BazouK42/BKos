@@ -18,6 +18,8 @@ BKos is an experimental operating system built as a learning and development pro
 - [x] Set up the development environment.
 - [x] Implement a basic bootloader.
 - [x] Load and execute a second boot stage.
+- [x] Transition to protected mode 32 bits
+- [ ] Transition to long mode 64 bits
 - [ ] Develop the first kernel.
 - [ ] Implement basic screen output.
 - [ ] Set up interrupt handling.
