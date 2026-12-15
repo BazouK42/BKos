@@ -1,4 +1,3 @@
-
 org 0x7E00
 bits 16
 
@@ -20,21 +19,87 @@ start:
     cld
     sti
 
-    ; Message du premier secteur
+    ; Message de demarrage
     mov si, msg_loaded
     call puts
 
-    mov si, msg_ready
+    ; Verifier la prise en charge du mode 64 bits
+    call check_long_mode
+
+    jc .unsupported
+
+    mov si, msg_supported
+    call puts
+    jmp .continue
+
+.unsupported:
+    mov si, msg_unsupported
     call puts
 
-    ; Message situe dans le deuxieme secteur
-    mov si, msg_extended
+.continue:
+
+    ; Confirmer le chargement multi-secteurs
+    mov si, msg_ready
     call puts
 
 .halt:
     cli
     hlt
     jmp .halt
+
+
+; ==========================================
+; Detection du mode long 64 bits
+;
+; Retour :
+; CF = 0 : mode long supporte
+; CF = 1 : mode long non supporte
+; ==========================================
+
+check_long_mode:
+
+    ; Verifier la disponibilite de CPUID
+    pushfd
+    pop eax
+
+    mov ecx, eax
+    xor eax, 1 << 21
+
+    push eax
+    popfd
+
+    pushfd
+    pop eax
+
+    push ecx
+    popfd
+
+    xor eax, ecx
+    test eax, 1 << 21
+
+    jz .unsupported
+
+    ; Verifier les fonctions CPUID etendues
+    mov eax, 0x80000000
+    cpuid
+
+    cmp eax, 0x80000001
+    jb .unsupported
+
+    ; Verifier le bit Long Mode
+    mov eax, 0x80000001
+    cpuid
+
+    test edx, 1 << 29
+    jz .unsupported
+
+    clc
+    ret
+
+.unsupported:
+    stc
+    ret
+
 
 ; ==========================================
 ; Fonction d'affichage
@@ -62,22 +127,26 @@ puts:
     pop ax
     ret
 
+
 ; ==========================================
-; Messages du premier secteur
+; Messages
 ; ==========================================
 
 msg_loaded:
-    db "BKos Stage 2 loaded!", ENDL, 0
+    db "BKos: Stage 2 loaded!", ENDL, 0
+
+msg_supported:
+    db "BKos: 64-bit CPU supported!", ENDL, 0
+
+msg_unsupported:
+    db "BKos: 64-bit CPU not supported!", ENDL, 0
 
 msg_ready:
-    db "BKos: Stage 2 is ready.", ENDL, 0
+    db "BKos: Multi-sector loading confirmed!", ENDL, 0
 
-; Completer le premier secteur jusqu'a 512 octets
+; Completer le premier secteur
 times 512 - ($ - $$) db 0
 
-; ==========================================
-; Deuxieme secteur
-; ==========================================
-
+; Deuxieme secteur : reserve pour les prochaines etapes
 msg_extended:
-    db "BKos: Multi-sector loading confirmed!", ENDL, 0
+    db "BKos: Extended Stage 2 sector loaded!", ENDL, 0
