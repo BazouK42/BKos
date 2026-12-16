@@ -1,0 +1,9 @@
+# Generated build files
+build/
+
+# Object files
+*.o
+
+# Debug files
+*.elf
+*.map
