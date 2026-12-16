@@ -127,8 +127,8 @@ BKos is tested in QEMU, which allows the boot process to be developed without re
 | Phase | Objective | Status |
 | --- | --- | --- |
 | 01 | Development environment | Completed |
-| 02 | Basic bootloader and second stage | In progress |
-| 03 | Initial kernel | Planned |
+| 02 | Basic bootloader and second stage | Completed |
+| 03 | Initial kernel | In progress |
 | 04 | Hardware interaction | Planned |
 | 05 | Memory management | Planned |
 | 06 | Filesystem | Planned |
