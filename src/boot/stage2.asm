@@ -242,9 +242,17 @@ protected_mode_entry:
     ; Initialiser la pile
     mov esp, 0x90000
 
-    ; Afficher un message dans la memoire VGA
+    ; Effacer l'ecran VGA (80 colonnes x 25 lignes)
+    mov edi, 0xB8000
+    mov ecx, 80 * 25
+    mov ax, 0x0F20
+    cld
+    rep stosw
+
+    ; Reinitialiser la position d'affichage
     mov edi, 0xB8000
 
+    ; Afficher un message dans la memoire VGA
     mov esi, protected_message
 
 .print:
