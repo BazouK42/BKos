@@ -106,7 +106,8 @@ The build process creates `build/boot_floppy.img`.
 ### Run in QEMU
 
 ```bash
-qemu-system-i386 -fda build/boot_floppy.img
+qemu-system-x86_64 \
+-drive file=build/boot_floppy.img,format=raw,if=floppy
 ```
 
 The current boot stages use 16-bit real mode BIOS services. The x86-64 target is the long-term architecture; 64-bit mode has not yet been implemented.
