@@ -1,27 +1,43 @@
 # BKos 🖥️
 
-**BKos** is a personal operating system project developed from scratch to explore low-level programming and understand how computers work.
+**BKos** is a personal operating system project built from scratch to explore low-level programming, computer architecture, and how an operating system works.
 
-The goal is to build a custom 64-bit operating system, progressively implementing its boot process, kernel and core system components.
+The long-term goal is to create a custom **x86-64 operating system**, starting with a BIOS boot process and progressively developing a kernel and essential system components.
 
-> 🚧 **Project status:** Early development — Work in progress.
+> 🚧 **Project status:** Early development. The boot process currently reaches x86-64 long mode; kernel development has not started yet.
 
 ---
 
 ## 📖 About the project
 
-BKos is an experimental operating system built as a learning and development project. It explores computer architecture, assembly language, memory management, hardware interaction and kernel development.
+BKos is an experimental operating system and a learning project. It is developed incrementally, with an emphasis on understanding each stage of the boot process rather than relying on an existing operating-system kernel.
 
-## 🎯 Goals
+The current boot sequence includes:
 
-- [x] Create the GitHub repository.
-- [x] Set up the development environment.
-- [x] Implement a basic bootloader.
+- A custom BIOS boot sector written in NASM.
+- A second-stage loader (Stage 2), loaded from the disk image.
+- CPU capability detection, including long-mode support.
+- A Global Descriptor Table (GDT).
+- A transition from 16-bit real mode to 32-bit protected mode.
+- Paging setup and a transition to 64-bit long mode.
+- Basic text output to VGA text memory for the mode-transition tests.
+
+The project is still at an early stage. There is **no kernel, command-line interface, filesystem, or general-purpose hardware driver support yet**.
+
+## 🎯 Current progress and goals
+
+- [x] Set up the development environment and GitHub repository.
+- [x] Create a custom BIOS boot sector.
 - [x] Load and execute a second boot stage.
-- [x] Transition to protected mode 32 bits
-- [x] Transition to long mode 64 bits
-- [ ] Develop the first kernel.
-- [ ] Implement basic screen output.
+- [x] Load multiple sectors for Stage 2.
+- [x] Detect CPU support for x86-64 long mode.
+- [x] Create and load a Global Descriptor Table (GDT).
+- [x] Enter 32-bit protected mode.
+- [x] Set up initial paging structures.
+- [x] Enter 64-bit long mode.
+- [ ] Create the first kernel.
+- [ ] Load the kernel from Stage 2.
+- [ ] Implement kernel screen output.
 - [ ] Set up interrupt handling.
 - [ ] Implement memory management.
 - [ ] Add keyboard input support.
@@ -29,17 +45,18 @@ BKos is an experimental operating system built as a learning and development pro
 - [ ] Implement multitasking.
 - [ ] Build a basic command-line interface (CLI).
 
-*These goals will evolve as development progresses.*
+*The roadmap may change as the project develops.*
 
 ## ⚙️ Technical specifications
 
-| Component | Specification |
+| Component | Current choice |
 | --- | --- |
 | OS name | BKos |
-| Target architecture | x86-64 (64-bit) |
-| Target platform | PC |
+| Target architecture | x86-64 |
+| Boot method | Legacy BIOS |
 | Bootloader | Custom, written in NASM |
-| Kernel | Custom (planned) |
+| Second stage | Custom Stage 2, written in NASM |
+| Kernel | Planned; not implemented yet |
 | Development environment | Windows 11 + WSL |
 | Emulator | QEMU |
 | Code editor | Visual Studio Code |
@@ -47,44 +64,45 @@ BKos is an experimental operating system built as a learning and development pro
 
 ## 🛠️ Technologies
 
-- **NASM** — Assembly language and low-level development.
-- **C / C++** — Potential languages for future kernel development.
-- **Python** — Development tools and automation.
-- **QEMU** — Operating system emulation.
-- **WSL** — Linux development environment.
-- **Git & GitHub** — Version control and collaboration.
+- **NASM** — Assembly language for the boot sector and Stage 2.
+- **C** — Planned language for kernel development.
 - **GNU Make** — Build automation.
+- **QEMU** — System emulation and testing.
+- **WSL** — Linux development environment on Windows.
+- **Git & GitHub** — Version control and project hosting.
+- **Visual Studio Code** — Code editor.
 
 ## 📂 Project structure
 
-The repository currently contains the bootloader source files and the Makefile. The `build/` directory is generated during compilation and contains the resulting binary files.
+Current source layout:
 
 ```text
 BKos/
 ├── src/
 │   └── boot/
-│       ├── boot.asm       # First boot stage (boot sector)
-│       └── stage2.asm     # Second boot stage
-├── build/                 # Generated build files (created by make)
-│   ├── boot.bin
-│   ├── stage2.bin
-│   └── boot_floppy.img
+│       ├── boot.asm       # BIOS boot sector
+│       └── stage2.asm     # Second-stage loader and CPU mode setup
+├── build/                 # Generated locally by make; not tracked by Git
 ├── Makefile               # Build automation
+├── .gitignore             # Excludes generated build files
 └── README.md              # Project documentation
 ```
 
-*This tree describes the current project layout. New directories, such as `kernel/` and `drivers/`, will be added when those components are implemented.*
+The `build/` directory is generated during compilation and is intentionally excluded from version control.
 
 ## 🚀 Getting started
 
 ### Requirements
 
-- Windows 11 with WSL
-- NASM
-- GNU Make
-- QEMU
-- Git
-- Visual Studio Code (recommended)
+The current build and emulator workflow uses:
+
+- Windows 11 with WSL, or a Linux environment.
+- NASM.
+- GNU Make.
+- QEMU with x86 system emulation.
+- Git.
+
+Visual Studio Code is recommended but not required.
 
 ### Clone the repository
 
@@ -101,16 +119,20 @@ From the repository root, run:
 make
 ```
 
-The build process creates `build/boot_floppy.img`.
+The build process creates the bootable floppy disk image:
+
+```text
+build/boot_floppy.img
+```
 
 ### Run in QEMU
 
 ```bash
 qemu-system-x86_64 \
--drive file=build/boot_floppy.img,format=raw,if=floppy
+  -drive file=build/boot_floppy.img,format=raw,if=floppy
 ```
 
-The current boot stages use 16-bit real mode BIOS services. The x86-64 target is the long-term architecture; 64-bit mode has not yet been implemented.
+The current image targets a legacy BIOS boot in QEMU. The boot stages begin in 16-bit real mode, then set up the processor and paging before entering 64-bit long mode.
 
 ### Clean generated files
 
@@ -118,30 +140,40 @@ The current boot stages use 16-bit real mode BIOS services. The x86-64 target is
 make clean
 ```
 
+This removes generated files from the local `build/` directory. Run `make` again to rebuild the image.
+
 ## 🧪 Testing
 
-BKos is tested in QEMU, which allows the boot process to be developed without requiring dedicated hardware.
+The boot process is currently tested in QEMU. QEMU provides an isolated environment to test boot-sector loading and processor-mode transitions without requiring dedicated hardware.
+
+The successful long-mode message confirms that the current prototype reaches 64-bit mode. It does **not** mean that a complete operating-system kernel is available yet.
 
 ## 🗺️ Roadmap
 
 | Phase | Objective | Status |
 | --- | --- | --- |
-| 01 | Development environment | Completed |
-| 02 | Basic bootloader and second stage | Completed |
-| 03 | Initial kernel | In progress |
-| 04 | Hardware interaction | Planned |
-| 05 | Memory management | Planned |
-| 06 | Filesystem | Planned |
-| 07 | Multitasking | Planned |
-| 08 | User interface | Planned |
+| 01 | Development environment and repository | Completed |
+| 02 | BIOS boot sector and Stage 2 loading | Completed |
+| 03 | CPU detection, GDT and protected mode | Completed |
+| 04 | Paging setup and 64-bit long-mode transition | Completed |
+| 05 | First 64-bit kernel | Next |
+| 06 | Kernel output and basic console | Planned |
+| 07 | Interrupt and exception handling | Planned |
+| 08 | Physical and virtual memory management | Planned |
+| 09 | Keyboard input and basic drivers | Planned |
+| 10 | Filesystem | Planned |
+| 11 | Multitasking | Planned |
+| 12 | Basic command-line interface | Planned |
 
-## 🤝 Contributing
+## 🤝 Contributing and feedback
 
-BKos is currently a personal learning project. Suggestions, feedback and technical discussions are welcome.
+BKos is currently a personal learning project. Questions, suggestions, bug reports, and technical discussions are welcome through GitHub Issues.
+
+Please keep in mind that the project is experimental and its structure and implementation may change.
 
 ## 📜 License
 
-The project's license has not yet been defined.
+No license has been selected yet. Until a license is added, the repository should be considered **all rights reserved**; reuse, redistribution, and modification are not automatically permitted.
 
 ---
 
