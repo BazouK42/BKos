@@ -2,6 +2,9 @@ org 0x7E00
 bits 16
 
 %define ENDL 0x0D, 0x0A
+%define PML4_ADDRESS 0x1000
+%define PDPT_ADDRESS 0x2000
+%define PD_ADDRESS   0x3000
 
 ; ==========================================
 ; Point d'entree de Stage 2
@@ -258,7 +261,7 @@ protected_mode_entry:
 .print:
     lodsb
     test al, al
-    jz protected_halt
+    jz enter_long_mode
 
     ; Caractere
     mov [edi], al
@@ -279,3 +282,126 @@ protected_halt:
 ; Message VGA
 protected_message:
     db "BKos: Protected mode 32-bit active!", 0
+
+; ==========================================
+; Preparation du mode long 64 bits
+; ==========================================
+
+enter_long_mode:
+
+    cli
+
+    ; --------------------------------------
+    ; 1. Nettoyer les tables de pages
+    ; --------------------------------------
+
+    mov edi, PML4_ADDRESS
+    mov ecx, 3072 / 4
+    xor eax, eax
+    cld
+    rep stosd
+
+    ; --------------------------------------
+    ; 2. Connecter les tables
+    ; --------------------------------------
+
+    ; PML4[0] -> PDPT
+    mov dword [PML4_ADDRESS], PDPT_ADDRESS | 0x03
+
+    ; PDPT[0] -> PD
+    mov dword [PDPT_ADDRESS], PD_ADDRESS | 0x03
+
+    ; PD[0] -> page de 2 Mio
+    ; Present + Read/Write + Page Size
+    mov dword [PD_ADDRESS], 0x00000083
+
+    ; --------------------------------------
+    ; 3. Activer PAE et PSE
+    ; --------------------------------------
+
+    mov eax, cr4
+    or eax, (1 << 5) | (1 << 4)
+    mov cr4, eax
+
+    ; --------------------------------------
+    ; 4. Charger l'adresse de PML4
+    ; --------------------------------------
+
+    mov eax, PML4_ADDRESS
+    mov cr3, eax
+
+    ; --------------------------------------
+    ; 5. Activer Long Mode dans EFER
+    ; --------------------------------------
+
+    mov ecx, 0xC0000080
+    rdmsr
+
+    or eax, (1 << 8)
+
+    wrmsr
+
+    ; --------------------------------------
+    ; 6. Activer la pagination
+    ; --------------------------------------
+
+    mov eax, cr0
+    or eax, (1 << 31)
+    mov cr0, eax
+
+    ; --------------------------------------
+    ; 7. Saut vers le code 64 bits
+    ; --------------------------------------
+
+    jmp 0x18:long_mode_entry
+
+; ==========================================
+; Mode long 64 bits
+; ==========================================
+
+bits 64
+
+long_mode_entry:
+
+    ; Initialiser les segments de donnees
+    mov ax, 0x20
+    mov ds, ax
+    mov es, ax
+    mov ss, ax
+
+    ; Initialiser la pile
+    mov rsp, 0x90000
+
+    ; Effacer l'ecran
+    mov rdi, 0xB8000
+    mov rcx, 80 * 25
+    mov ax, 0x0F20
+    cld
+    rep stosw
+
+    ; Afficher le message
+    mov rdi, 0xB8000
+    mov rsi, long_mode_message
+
+.long_print:
+
+    lodsb
+    test al, al
+    jz long_mode_halt
+
+    mov [rdi], al
+    mov byte [rdi + 1], 0x0F
+
+    add rdi, 2
+    jmp .long_print
+
+long_mode_halt:
+    cli
+
+.halt:
+    hlt
+    jmp .halt
+
+
+long_mode_message:
+    db "BKos: Long Mode 64-bit active!", 0
