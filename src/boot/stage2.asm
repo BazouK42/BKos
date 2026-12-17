@@ -15,6 +15,7 @@ start:
 
     xor ax, ax
     mov ds, ax
+    mov [boot_drive], dl
     mov es, ax
     mov ss, ax
     mov sp, 0x7C00
@@ -24,6 +25,17 @@ start:
 
     ; Message de demarrage
     mov si, msg_loaded
+    call puts
+
+    ; Charger le noyau depuis le disque boot
+    mov si, msg_kernel_loading
+    call puts
+
+    call load_kernel
+
+    jc kernel_load_error
+
+    mov si, msg_kernel_loaded
     call puts
 
     ; Verifier le mode 64 bits
@@ -58,6 +70,103 @@ start_continue:
     hlt
     jmp .halt
 
+; ==========================================
+; Chargement du Kernel depuis le disque
+; ==========================================
+
+load_kernel:
+
+    mov byte [disk_retries], 3
+
+; ------------------------------------------
+; Lire le premier secteur (secteur 18)
+; ------------------------------------------
+
+.read_first:
+
+    mov ax, 0x1000
+    mov es, ax
+    xor bx, bx
+
+    mov ah, 0x02
+    mov al, 1
+    mov ch, 0
+    mov cl, 18
+    mov dh, 0
+    mov dl, [boot_drive]
+
+    int 0x13
+
+    jnc .read_second
+
+    call reset_disk
+
+    dec byte [disk_retries]
+    jnz .read_first
+
+    stc
+    ret
+
+; ------------------------------------------
+; Lire les 8 secteurs suivants
+; ------------------------------------------
+
+.read_second:
+
+    mov ax, 0x1020
+    mov es, ax
+    xor bx, bx
+
+    mov ah, 0x02
+    mov al, 8
+    mov ch, 0
+    mov cl, 1
+    mov dh, 1
+    mov dl, [boot_drive]
+
+    int 0x13
+
+    jnc .success
+
+    call reset_disk
+
+    dec byte [disk_retries]
+    jnz .read_second
+
+    stc
+    ret
+
+.success:
+
+    clc
+    ret
+
+
+; ==========================================
+; Reinitialisation du lecteur
+; ==========================================
+
+reset_disk:
+
+    xor ah, ah
+    mov dl, [boot_drive]
+    int 0x13
+
+    ret
+
+; ==========================================
+; Gestion des erreurs de chargement
+; ==========================================
+
+kernel_load_error:
+
+    mov si, msg_kernel_error
+    call puts
+
+.halt:
+    cli
+    hlt
+    jmp .halt
 
 ; ==========================================
 ; Detection du mode long 64 bits
@@ -162,6 +271,23 @@ msg_gdt_loaded:
 
 msg_ready:
     db "BKos: Multi-sector loading confirmed!", ENDL, 0
+
+msg_kernel_loading:
+    db "BKos: Loading kernel...", ENDL, 0
+
+msg_kernel_loaded:
+    db "BKos: Kernel loaded successfully!", ENDL, 0
+
+msg_kernel_error:
+    db "BKos: Kernel loading failed!", ENDL, 0
+
+
+
+boot_drive:
+    db 0
+
+disk_retries:
+    db 0
 
 
 ; Completer le premier secteur
