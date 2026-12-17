@@ -253,6 +253,20 @@ puts_done:
     ret
 
 
+boot_drive:
+    db 0
+
+disk_retries:
+    db 0
+
+
+; Completer le premier secteur
+times 512 - ($ - $$) db 0
+
+; ==========================================
+; Deuxieme secteur
+; ==========================================
+
 ; ==========================================
 ; Messages
 ; ==========================================
@@ -280,22 +294,6 @@ msg_kernel_loaded:
 
 msg_kernel_error:
     db "BKos: Kernel loading failed!", ENDL, 0
-
-
-
-boot_drive:
-    db 0
-
-disk_retries:
-    db 0
-
-
-; Completer le premier secteur
-times 512 - ($ - $$) db 0
-
-; ==========================================
-; Deuxieme secteur
-; ==========================================
 
 msg_extended:
     db "BKos: Extended Stage 2 sector loaded!", ENDL, 0
