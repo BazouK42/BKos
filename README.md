@@ -35,7 +35,7 @@ The project is still at an early stage. There is **no kernel, command-line inter
 - [x] Enter 32-bit protected mode.
 - [x] Set up initial paging structures.
 - [x] Enter 64-bit long mode.
-- [ ] Create the first kernel.
+- [x] Create the first kernel.
 - [ ] Load the kernel from Stage 2.
 - [ ] Implement kernel screen output.
 - [ ] Set up interrupt handling.
@@ -156,7 +156,7 @@ The successful long-mode message confirms that the current prototype reaches 64-
 | 02 | BIOS boot sector and Stage 2 loading | Completed |
 | 03 | CPU detection, GDT and protected mode | Completed |
 | 04 | Paging setup and 64-bit long-mode transition | Completed |
-| 05 | First 64-bit kernel | Next |
+| 05 | First 64-bit kernel | In progress |
 | 06 | Kernel output and basic console | Planned |
 | 07 | Interrupt and exception handling | Planned |
 | 08 | Physical and virtual memory management | Planned |
