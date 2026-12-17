@@ -80,8 +80,11 @@ Current source layout:
 BKos/
 ├── src/
 │   └── boot/
-│       ├── boot.asm       # BIOS boot sector
-│       └── stage2.asm     # Second-stage loader and CPU mode setup
+│   │   ├── boot.asm       # BIOS boot sector
+│   │   └── stage2.asm     # Second-stage loader and CPU mode setup
+│   └── kernel/
+│       ├── kernel.c       # Kernel source
+│       └── linker.ld      # Kernel linker script
 ├── build/                 # Generated locally by make; not tracked by Git
 ├── Makefile               # Build automation
 ├── .gitignore             # Excludes generated build files
