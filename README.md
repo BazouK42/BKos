@@ -173,7 +173,9 @@ Please keep in mind that the project is experimental and its structure and imple
 
 ## 📜 License
 
-No license has been selected yet. Until a license is added, the repository should be considered **all rights reserved**; reuse, redistribution, and modification are not automatically permitted.
+Copyright © 2026 BazouK42. All rights reserved.
+
+No open-source license is granted. Reuse, redistribution and modification are not permitted without prior written permission, except where allowed by applicable law or by GitHub's Terms of Service.
 
 ---
 
