@@ -79,7 +79,7 @@ Current source layout:
 ```text
 BKos/
 ├── src/
-│   └── boot/
+│   ├── boot/
 │   │   ├── boot.asm       # BIOS boot sector
 │   │   └── stage2.asm     # Second-stage loader and CPU mode setup
 │   └── kernel/
