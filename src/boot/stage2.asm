@@ -508,7 +508,7 @@ long_mode_entry:
 
     lodsb
     test al, al
-    jz long_mode_halt
+    jz execute_kernel
 
     mov [rdi], al
     mov byte [rdi + 1], 0x0F
@@ -516,6 +516,32 @@ long_mode_entry:
     add rdi, 2
     jmp .long_print
 
+
+; ==========================================
+; Execution du Kernel C
+; ==========================================
+
+execute_kernel:
+
+    ; Copier le Kernel vers 0x100000
+    mov rsi, 0x10000
+    mov rdi, 0x100000
+    mov rcx, 9 * 512
+
+    cld
+    rep movsb
+
+    ; Initialiser la pile
+    mov rsp, 0x90000
+
+    ; Appeler kernel_main()
+    mov rax, 0x100000
+    call rax
+
+    ; Arret si le Kernel retourne
+    jmp long_mode_halt
+
+    
 long_mode_halt:
     cli
 
