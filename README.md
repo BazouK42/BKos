@@ -1,201 +1,249 @@
-# BKos 🖥️
+# BKos
 
-**BKos** is a personal operating system project built from scratch to explore low-level programming, computer architecture, and how an operating system works.
+**A personal x86-64 operating system built from scratch.**
 
-The long-term goal is to create a custom **x86-64 operating system**, starting with a BIOS boot process and progressively developing a kernel and essential system components.
+BKos is an experimental operating-system project developed to explore low-level programming, computer architecture, boot processes, and kernel development. It is written primarily in **NASM assembly and C**.
 
-> 🚧 **Project status:** Early development. The boot process successfully reaches x86-64 long mode and executes its first freestanding C kernel, with basic VGA text output.
+The long-term goal is to build a custom 64-bit operating system, starting from a legacy BIOS bootloader and progressively implementing the core components of an OS.
+
+> [!WARNING]
+> **Development status: early prototype.** BKos currently boots through a custom BIOS bootloader, enters x86-64 long mode, loads a freestanding C kernel, and displays text through VGA text memory. It is not yet a general-purpose or daily-use operating system.
 
 ---
 
-## 📖 About the project
+## Current capabilities
 
-BKos is an experimental operating system and a learning project. It is developed incrementally, with an emphasis on understanding each stage of the boot process rather than relying on an existing operating-system kernel.
+The current prototype can:
 
-The current boot sequence includes:
+- Boot from a **1.44 MB floppy-disk image** using legacy BIOS.
+- Load a custom second-stage bootloader (Stage 2).
+- Detect CPU support for CPUID and x86-64 long mode.
+- Load a Global Descriptor Table (GDT).
+- Transition from 16-bit real mode to 32-bit protected mode.
+- Set up initial paging structures and enter 64-bit long mode.
+- Read the kernel from the disk image and copy it to its linked address at **1 MiB**.
+- Execute the kernel's C entry point, `kernel_main()`.
+- Write text to VGA text memory at physical address `0xB8000`.
 
-- A custom BIOS boot sector written in NASM.
-- A second-stage loader (Stage 2), loaded from the disk image.
-- CPU capability detection, including long-mode support.
-- A Global Descriptor Table (GDT).
-- A transition from 16-bit real mode to 32-bit protected mode.
-- Paging setup and a transition to 64-bit long mode.
-- Basic text output to VGA text memory for the mode-transition tests.
-- A custom kernel convert into a flat binary
+The kernel is currently a small freestanding C program. It does not yet provide memory management, interrupt or exception handling, keyboard input, device drivers, a filesystem, multitasking, or a command-line interface.
 
-The project is still at an early stage. BKos now has a functional first-stage kernel written in C. **However, advanced kernel features such as memory management, interrupt handling, device drivers, filesystem support and a command-line interface have not yet been implemented.**
+## Boot sequence
 
-## 🎯 Current progress and goals
+The current startup flow is:
 
-- [x] Set up the development environment and GitHub repository.
-- [x] Create a custom BIOS boot sector.
-- [x] Load and execute a second boot stage.
-- [x] Load multiple sectors for Stage 2.
-- [x] Detect CPU support for x86-64 long mode.
-- [x] Create and load a Global Descriptor Table (GDT).
-- [x] Enter 32-bit protected mode.
-- [x] Set up initial paging structures.
-- [x] Enter 64-bit long mode.
-- [x] Create the first kernel.
-- [x] Load the kernel from Stage 2.
-- [x] Implement kernel screen output.
-- [x] Compile the kernel as a freestanding ELF executable.
-- [x] Convert the kernel into a flat binary.
-- [x] Load and execute the kernel in 64-bit mode.
-- [ ] Set up interrupt handling.
-- [ ] Implement memory management.
-- [ ] Add keyboard input support.
-- [ ] Develop a basic filesystem.
-- [ ] Implement multitasking.
-- [ ] Build a basic command-line interface (CLI).
+```text
+Legacy BIOS
+    |
+    v
+Boot sector (16-bit real mode)
+    |
+    | loads Stage 2
+    v
+Stage 2 (16-bit real mode)
+    |
+    | CPU feature checks and GDT setup
+    v
+Protected mode (32-bit)
+    |
+    | paging structures and long-mode activation
+    v
+Long mode (64-bit)
+    |
+    | load and copy kernel
+    v
+C kernel: kernel_main()
+    |
+    v
+VGA text output
+```
 
-*The roadmap may change as the project develops.*
+---
 
-## ⚙️ Technical specifications
+## Technical overview
 
-| Component | Current choice |
-| --- | --- |
-| OS name | BKos |
+| Component | Current implementation |
+|---|---|
+| Project name | BKos |
 | Target architecture | x86-64 |
 | Boot method | Legacy BIOS |
-| Bootloader | Custom, written in NASM |
-| Second stage | Custom Stage 2, written in NASM |
-| Kernel | 	First freestanding C kernel implemented |
-| Development environment | Windows 11 + WSL |
-| Emulator | QEMU |
-| Code editor | Visual Studio Code |
+| Boot image | 1.44 MB floppy-disk image |
+| Boot sector | Custom 16-bit NASM assembly |
+| Second stage | Custom NASM assembly |
+| Kernel | Freestanding C, linked at 1 MiB |
+| Output | VGA text memory |
 | Build system | GNU Make |
+| Emulator | QEMU |
+| Development environment | Windows 11 with WSL; Linux can also be used |
 
-## 🛠️ Technologies
+### Important implementation details
 
-- **NASM** — Assembly language for the boot sector and Stage 2.
-- **C** — Programming language used for the kernel.
-- **GCC (x86_64-elf)** — Cross-compiler used to compile the kernel.
-- **GNU Binutils** — Provides the linker and binary conversion tools.
-- **GNU Make** — Build automation.
-- **QEMU** — System emulation and testing.
-- **WSL** — Linux development environment on Windows.
-- **Git & GitHub** — Version control and project hosting.
-- **Visual Studio Code** — Code editor.
+- The boot sector loads **16 sectors** for Stage 2.
+- Stage 2 currently reads the kernel as **9 sectors** using BIOS CHS disk access.
+- The kernel is linked to physical address `0x100000` and is first loaded into lower memory before being copied to that address.
+- The initial paging setup identity-maps the first **2 MiB** of memory using a large page. This is sufficient for the current prototype, but it is not a general memory map.
+- The current disk-reading code and QEMU launch command are configured for a standard 1.44 MB floppy image.
 
-## 📂 Project structure
+These are prototype constraints, not permanent design decisions.
 
-Current source layout:
+---
+
+## Technologies and tools
+
+- **NASM** — assembles the BIOS boot sector and Stage 2.
+- **C** — implementation language for the kernel.
+- **x86_64-elf-gcc** — cross-compiler used to build the freestanding kernel.
+- **x86_64-elf-ld** — linker used with the kernel linker script.
+- **x86_64-elf-objcopy** — converts the linked ELF kernel into a flat binary.
+- **GNU Make** — automates the build process.
+- **QEMU** — emulates the target machine for testing.
+- **WSL / Linux** — build environment.
+- **Git and GitHub** — version control and project hosting.
+- **Visual Studio Code** — recommended editor.
+
+---
+
+## Project structure
 
 ```text
 BKos/
 ├── src/
 │   ├── boot/
 │   │   ├── boot.asm       # BIOS boot sector
-│   │   └── stage2.asm     # Second-stage loader and CPU mode setup
+│   │   └── stage2.asm     # Stage 2, CPU setup and kernel loading
 │   └── kernel/
-│       ├── kernel.c       # Kernel source
-│       └── linker.ld      # Kernel linker script
-├── build/                 # Generated locally by make; not tracked by Git
-├── Makefile               # Build automation
-├── .gitignore             # Excludes generated build files
-└── README.md              # Project documentation
+│       ├── kernel.c       # C kernel entry point and VGA text output
+│       └── linker.ld      # Kernel memory layout and entry point
+├── build/                 # Generated build artifacts (not tracked)
+├── Makefile               # Build rules
+├── .gitignore             # Excludes generated files
+└── README.md
 ```
 
-The `build/` directory is generated during compilation and is intentionally excluded from version control.
+The `build/` directory is created locally by Make and is intentionally excluded from Git.
 
-## 🚀 Getting started
+---
 
-### Requirements
+## Build and run
 
-The current build and emulator workflow uses:
+The instructions below describe the current workflow in a Linux or WSL terminal, from the repository root.
 
-- Windows 11 with WSL, or a Linux environment.
-- NASM.
-- GNU Make.
-- QEMU with x86 system emulation.
-- Git.
+### Prerequisites
 
-Visual Studio Code is recommended but not required.
+Install or make available in your `PATH`:
 
-### Clone the repository
+- NASM
+- GNU Make
+- QEMU with x86 system emulation
+- The **x86_64-elf** cross-toolchain:
+  - `x86_64-elf-gcc`
+  - `x86_64-elf-ld`
+  - `x86_64-elf-objcopy`
+- Standard command-line utilities used by the Makefile, including `dd`, `truncate`, and `wc`
+- Git, to clone the repository
+
+The cross-compiler must target `x86_64-elf`; the host system's default GCC is not a substitute for the configured cross-compiler.
+
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/BazouK42/BKos.git
 cd BKos
 ```
 
-### Build the disk image
-
-From the repository root, run:
+### 2. Build the disk image
 
 ```bash
 make
 ```
 
-The build process creates the bootable floppy disk image:
+On success, the build creates:
 
 ```text
 build/boot_floppy.img
 ```
 
-### Run in QEMU
+This is a raw 1.44 MB floppy-disk image containing the boot sector, Stage 2, and kernel.
+
+### 3. Run in QEMU
 
 ```bash
 qemu-system-x86_64 -fda build/boot_floppy.img
 ```
 
-The current image targets a legacy BIOS boot in QEMU. The boot stages begin in 16-bit real mode, then set up the processor and paging before entering 64-bit long mode.
+**Use the floppy-disk option `-fda` for the current image.** The bootloader uses BIOS CHS reads and the image is laid out for a standard 1.44 MB floppy geometry.
 
-### Clean generated files
+### 4. Clean generated files
 
 ```bash
 make clean
 ```
 
-This removes generated files from the local `build/` directory. Run `make` again to rebuild the image.
+This removes the generated files in `build/`. Run `make` again to rebuild the image.
 
-## 🧪 Testing
+---
 
-The boot process is currently tested in QEMU. QEMU provides an isolated environment to test boot-sector loading and processor-mode transitions without requiring dedicated hardware.
+## Testing and known limitations
 
-| Test | Result |
+The current prototype has been manually tested in QEMU.
+
+| Area | Current status |
 |---|---|
-| BIOS boot | Passed |
-| Stage 2 loading | Passed |
-| CPU long-mode detection | Passed |
-| Protected mode transition | Passed |
-| Long mode transition | Passed |
-| Kernel loading | Passed |
-| Kernel execution | Passed |
-| VGA text output from C | Passed |
+| BIOS boot sector | Tested |
+| Stage 2 loading | Tested |
+| CPU long-mode capability check | Tested |
+| GDT setup | Tested |
+| 32-bit protected-mode transition | Tested |
+| Paging setup and 64-bit long-mode transition | Tested |
+| Kernel disk loading and memory copy | Tested |
+| C kernel entry-point execution | Tested |
+| VGA text output from C | Tested |
 
-These tests confirm that BKos can load and execute its first 64-bit C kernel. The project is still **experimental** and does not yet provide a complete operating-system environment.
+### Known limitations
 
-## 🗺️ Roadmap
+- **Legacy BIOS only:** UEFI boot is not implemented.
+- **QEMU-focused testing:** compatibility with physical hardware has not been established.
+- **Fixed kernel size:** Stage 2 currently reads and copies exactly 9 sectors (4,608 bytes) for the kernel. A larger kernel requires updating the loader and disk-image layout.
+- **Limited memory mapping:** only the first 2 MiB are identity-mapped by the initial paging setup.
+- **Temporary diagnostics:** Stage 2 still contains debug text used while validating kernel loading and execution.
+- **No general-purpose OS services yet:** there is no interrupt/exception framework, memory manager, keyboard driver, filesystem, multitasking system, or shell.
 
-| Phase | Objectif | Statut |
+A successful QEMU boot demonstrates that the current prototype reaches and executes its C kernel. It does not imply that BKos is complete or suitable for everyday use.
+
+---
+
+## Roadmap
+
+The roadmap reflects the current development stage and may change as the project evolves.
+
+| Phase | Goal | Status |
 |---|---|---|
-| 01 | Development environment and repository | Completed |
+| 01 | Development environment and repository setup | Completed |
 | 02 | BIOS boot sector and Stage 2 loading | Completed |
 | 03 | CPU detection, GDT and protected mode | Completed |
-| 04 | Paging setup and 64-bit long-mode transition | Completed |
-| 05 | First 64-bit C kernel | Completed |
-| 06 | Basic VGA text output | Completed |
-| 07 | Console system and screen management | Planned |
+| 04 | Initial paging and 64-bit long-mode transition | Completed |
+| 05 | First freestanding 64-bit C kernel | Completed |
+| 06 | Basic VGA text output from the kernel | Completed |
+| 07 | Console abstraction and screen management | Planned |
 | 08 | Interrupt and exception handling | Planned |
 | 09 | Physical memory management | Planned |
-| 10 | Keyboard input and basic drivers | Planned |
-| 11 | Filesystem | Planned |
+| 10 | Keyboard input and basic device drivers | Planned |
+| 11 | Filesystem support | Planned |
 | 12 | Multitasking | Planned |
 | 13 | Basic command-line interface | Planned |
 
-## 🤝 Contributing and feedback
+---
 
-BKos is currently a personal learning project. Questions, suggestions, bug reports, and technical discussions are welcome through GitHub Issues.
+## Contributing and feedback
 
-Please keep in mind that the project is experimental and its structure and implementation may change.
+BKos is currently a personal learning project. Bug reports, questions, suggestions, and technical discussions are welcome through [GitHub Issues](https://github.com/BazouK42/BKos/issues).
 
-## 📜 License
+Please note that the implementation is experimental and may change as development continues.
+
+## License
 
 Copyright © 2026 BazouK42. All rights reserved.
 
-No open-source license is granted. Reuse, redistribution and modification are not permitted without prior written permission, except where allowed by applicable law or by GitHub's Terms of Service.
+This repository does not grant an open-source license. Reuse, modification, and redistribution are not permitted without prior written permission, except where required or permitted by applicable law and GitHub's Terms of Service.
 
 ---
 
