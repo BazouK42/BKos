@@ -531,6 +531,43 @@ execute_kernel:
     cld
     rep movsb
 
+    ; Vérifier .rodata dans la mémoire temporaire
+    cmp byte [0x11000], 0x42
+    jne source_error
+
+    ; Afficher SRC si correct
+    mov word [0xB81E0], 0x0F53
+    mov word [0xB81E2], 0x0F52
+    mov word [0xB81E4], 0x0F43
+
+    jmp source_continue
+
+source_error:
+    mov word [0xB81E0], 0x0F45
+    mov word [0xB81E2], 0x0F52
+    mov word [0xB81E4], 0x0F52
+
+source_continue:
+
+    ; Vérifier le premier octet de .rodata
+    cmp byte [0x101000], 0x42
+    jne rodata_error
+
+    ; Afficher DATA si la vérification réussit
+    mov word [0xB8140], 0x0F44
+    mov word [0xB8142], 0x0F41
+    mov word [0xB8144], 0x0F54
+    mov word [0xB8146], 0x0F41
+
+jmp rodata_continue
+
+rodata_error:
+    mov word [0xB8140], 0x0F45
+    mov word [0xB8142], 0x0F52
+    mov word [0xB8144], 0x0F52
+
+rodata_continue:
+
     ; Vérifier le premier octet du Kernel
     cmp byte [0x100000], 0x55
     jne kernel_copy_error
