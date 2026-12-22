@@ -531,6 +531,22 @@ execute_kernel:
     cld
     rep movsb
 
+    ; Vérifier le premier octet du Kernel
+    cmp byte [0x100000], 0x55
+    jne kernel_copy_error
+
+    ; Afficher O si la copie est correcte
+    mov word [0xB80A0], 0x0F4F
+    mov word [0xB80A2], 0x0F4B
+
+    jmp kernel_copy_continue
+
+kernel_copy_error:
+    mov word [0xB80A0], 0x0F45
+    mov word [0xB80A2], 0x0F52
+
+kernel_copy_continue:
+
     ; Initialiser la pile
     mov rsp, 0x90000
 
