@@ -535,9 +535,9 @@ execute_kernel:
     cmp byte [0x100000], 0x55
     jne kernel_copy_error
 
-    ; Afficher O si la copie est correcte
-    mov word [0xB80A0], 0x0F4F
-    mov word [0xB80A2], 0x0F4B
+    ; Afficher OK sur la troisième ligne
+    mov word [0xB8140], 0x0F4F
+    mov word [0xB8142], 0x0F4B
 
     jmp kernel_copy_continue
 
