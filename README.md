@@ -36,8 +36,8 @@ The project is still at an early stage. There is **no kernel, command-line inter
 - [x] Set up initial paging structures.
 - [x] Enter 64-bit long mode.
 - [x] Create the first kernel.
-- [ ] Load the kernel from Stage 2.
-- [ ] Implement kernel screen output.
+- [x] Load the kernel from Stage 2.
+- [x] Implement kernel screen output.
 - [ ] Set up interrupt handling.
 - [ ] Implement memory management.
 - [ ] Add keyboard input support.
