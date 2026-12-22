@@ -131,8 +131,7 @@ build/boot_floppy.img
 ### Run in QEMU
 
 ```bash
-qemu-system-x86_64 \
-  -drive file=build/boot_floppy.img,format=raw,if=floppy
+qemu-system-x86_64 -fda build/boot_floppy.img
 ```
 
 The current image targets a legacy BIOS boot in QEMU. The boot stages begin in 16-bit real mode, then set up the processor and paging before entering 64-bit long mode.
@@ -159,7 +158,7 @@ The successful long-mode message confirms that the current prototype reaches 64-
 | 02 | BIOS boot sector and Stage 2 loading | Completed |
 | 03 | CPU detection, GDT and protected mode | Completed |
 | 04 | Paging setup and 64-bit long-mode transition | Completed |
-| 05 | First 64-bit kernel | In progress |
+| 05 | First 64-bit kernel | Completed |
 | 06 | Kernel output and basic console | Planned |
 | 07 | Interrupt and exception handling | Planned |
 | 08 | Physical and virtual memory management | Planned |
