@@ -15,6 +15,7 @@ start:
 
     xor ax, ax
     mov ds, ax
+    mov [boot_drive], dl
     mov es, ax
     mov ss, ax
     mov sp, 0x7C00
@@ -24,6 +25,17 @@ start:
 
     ; Message de demarrage
     mov si, msg_loaded
+    call puts
+
+    ; Charger le noyau depuis le disque boot
+    mov si, msg_kernel_loading
+    call puts
+
+    call load_kernel
+
+    jc kernel_load_error
+
+    mov si, msg_kernel_loaded
     call puts
 
     ; Verifier le mode 64 bits
@@ -58,6 +70,103 @@ start_continue:
     hlt
     jmp .halt
 
+; ==========================================
+; Chargement du Kernel depuis le disque
+; ==========================================
+
+load_kernel:
+
+    mov byte [disk_retries], 3
+
+; ------------------------------------------
+; Lire le premier secteur (secteur 18)
+; ------------------------------------------
+
+.read_first:
+
+    mov ax, 0x1000
+    mov es, ax
+    xor bx, bx
+
+    mov ah, 0x02
+    mov al, 1
+    mov ch, 0
+    mov cl, 18
+    mov dh, 0
+    mov dl, [boot_drive]
+
+    int 0x13
+
+    jnc .read_second
+
+    call reset_disk
+
+    dec byte [disk_retries]
+    jnz .read_first
+
+    stc
+    ret
+
+; ------------------------------------------
+; Lire les 8 secteurs suivants
+; ------------------------------------------
+
+.read_second:
+
+    mov ax, 0x1020
+    mov es, ax
+    xor bx, bx
+
+    mov ah, 0x02
+    mov al, 8
+    mov ch, 0
+    mov cl, 1
+    mov dh, 1
+    mov dl, [boot_drive]
+
+    int 0x13
+
+    jnc .success
+
+    call reset_disk
+
+    dec byte [disk_retries]
+    jnz .read_second
+
+    stc
+    ret
+
+.success:
+
+    clc
+    ret
+
+
+; ==========================================
+; Reinitialisation du lecteur
+; ==========================================
+
+reset_disk:
+
+    xor ah, ah
+    mov dl, [boot_drive]
+    int 0x13
+
+    ret
+
+; ==========================================
+; Gestion des erreurs de chargement
+; ==========================================
+
+kernel_load_error:
+
+    mov si, msg_kernel_error
+    call puts
+
+.halt:
+    cli
+    hlt
+    jmp .halt
 
 ; ==========================================
 ; Detection du mode long 64 bits
@@ -144,6 +253,17 @@ puts_done:
     ret
 
 
+boot_drive:
+    db 0
+
+disk_retries:
+    db 0
+
+
+; ==========================================
+; Suite de stage 2
+; ==========================================
+
 ; ==========================================
 ; Messages
 ; ==========================================
@@ -163,13 +283,14 @@ msg_gdt_loaded:
 msg_ready:
     db "BKos: Multi-sector loading confirmed!", ENDL, 0
 
+msg_kernel_loading:
+    db "BKos: Loading kernel...", ENDL, 0
 
-; Completer le premier secteur
-times 512 - ($ - $$) db 0
+msg_kernel_loaded:
+    db "BKos: Kernel loaded successfully!", ENDL, 0
 
-; ==========================================
-; Deuxieme secteur
-; ==========================================
+msg_kernel_error:
+    db "BKos: Kernel loading failed!", ENDL, 0
 
 msg_extended:
     db "BKos: Extended Stage 2 sector loaded!", ENDL, 0
@@ -387,13 +508,104 @@ long_mode_entry:
 
     lodsb
     test al, al
-    jz long_mode_halt
+    jz execute_kernel
 
     mov [rdi], al
     mov byte [rdi + 1], 0x0F
 
     add rdi, 2
     jmp .long_print
+
+
+; ==========================================
+; Execution du Kernel C
+; ==========================================
+
+execute_kernel:
+
+    ; Copier le Kernel vers 0x100000
+    mov rsi, 0x10000
+    mov rdi, 0x100000
+    mov rcx, 9 * 512
+
+    cld
+    rep movsb
+
+    ; Vérifier .rodata dans la mémoire temporaire
+    cmp byte [0x11000], 0x42
+    jne source_error
+
+    ; Afficher SRC si correct
+    mov word [0xB81E0], 0x0F53
+    mov word [0xB81E2], 0x0F52
+    mov word [0xB81E4], 0x0F43
+
+    jmp source_continue
+
+source_error:
+    mov word [0xB81E0], 0x0F45
+    mov word [0xB81E2], 0x0F52
+    mov word [0xB81E4], 0x0F52
+
+source_continue:
+
+    ; Vérifier le premier octet de .rodata
+    cmp byte [0x101000], 0x42
+    jne rodata_error
+
+    ; Afficher DATA si la vérification réussit
+    mov word [0xB8140], 0x0F44
+    mov word [0xB8142], 0x0F41
+    mov word [0xB8144], 0x0F54
+    mov word [0xB8146], 0x0F41
+
+jmp rodata_continue
+
+rodata_error:
+    mov word [0xB8140], 0x0F45
+    mov word [0xB8142], 0x0F52
+    mov word [0xB8144], 0x0F52
+
+rodata_continue:
+
+    ; Vérifier le premier octet du Kernel
+    cmp byte [0x100000], 0x55
+    jne kernel_copy_error
+
+    ; Afficher OK sur la troisième ligne
+    mov word [0xB8140], 0x0F4F
+    mov word [0xB8142], 0x0F4B
+
+    jmp kernel_copy_continue
+
+kernel_copy_error:
+    mov word [0xB80A0], 0x0F45
+    mov word [0xB80A2], 0x0F52
+
+kernel_copy_continue:
+
+    ; Initialiser la pile
+    mov rsp, 0x90000
+
+    ; Message de diagnostic : appel du noyau
+    mov word [0xB80A0], 0x0F43
+    mov word [0xB80A2], 0x0F41
+    mov word [0xB80A4], 0x0F4C
+    mov word [0xB80A6], 0x0F4C
+
+    ; Appeler kernel_main()
+    mov rax, 0x100000
+    call rax
+
+    ; Message si le noyau retourne
+    mov word [0xB80A0], 0x0F52
+    mov word [0xB80A2], 0x0F45
+    mov word [0xB80A4], 0x0F54
+    mov word [0xB80A6], 0x0F52
+
+    ; Arret si le Kernel retourne
+    jmp long_mode_halt
+
 
 long_mode_halt:
     cli
