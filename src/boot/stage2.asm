@@ -534,14 +534,26 @@ execute_kernel:
     ; Initialiser la pile
     mov rsp, 0x90000
 
+    ; Message de diagnostic : appel du noyau
+    mov word [0xB80A0], 0x0F43
+    mov word [0xB80A2], 0x0F41
+    mov word [0xB80A4], 0x0F4C
+    mov word [0xB80A6], 0x0F4C
+
     ; Appeler kernel_main()
     mov rax, 0x100000
     call rax
 
+    ; Message si le noyau retourne
+    mov word [0xB80A0], 0x0F52
+    mov word [0xB80A2], 0x0F45
+    mov word [0xB80A4], 0x0F54
+    mov word [0xB80A6], 0x0F52
+
     ; Arret si le Kernel retourne
     jmp long_mode_halt
 
-    
+
 long_mode_halt:
     cli
 
