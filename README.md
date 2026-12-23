@@ -11,6 +11,48 @@ The long-term goal is to build a custom 64-bit operating system, starting from a
 
 ---
 
+## Goals and current progress
+
+**Where we are:** roadmap phases 01–06 are complete. BKos boots all the way to its first 64-bit C kernel. The next major milestone is phase 07 (console and screen management), ideally after the stabilization tasks below.
+
+### Completed
+
+- [x] Set up the development environment and GitHub repository.
+- [x] Create a custom BIOS boot sector.
+- [x] Load and execute a second boot stage.
+- [x] Load multiple sectors for Stage 2.
+- [x] Detect CPU support for x86-64 long mode.
+- [x] Create and load a Global Descriptor Table (GDT).
+- [x] Enter 32-bit protected mode.
+- [x] Set up initial paging structures.
+- [x] Enter 64-bit long mode.
+- [x] Create the first kernel.
+- [x] Compile the kernel as a freestanding ELF executable.
+- [x] Convert the kernel into a flat binary.
+- [x] Load the kernel from Stage 2.
+- [x] Load and execute the kernel in 64-bit mode.
+- [x] Implement kernel screen output.
+
+### Next: stabilize the boot process
+
+- [ ] Explicitly enable the A20 line (currently relies on the firmware).
+- [ ] Halt cleanly when the CPU does not support long mode (Stage 2 currently continues).
+- [ ] Make the build fail if the kernel exceeds the 9 sectors loaded by Stage 2.
+- [ ] Zero the kernel's `.bss` section before calling `kernel_main()`.
+- [ ] Remove the temporary debug output from Stage 2.
+
+### Upcoming features
+
+- [ ] Add a console (cursor, newlines, scrolling).
+- [ ] Set up interrupt and exception handling.
+- [ ] Implement memory management.
+- [ ] Add keyboard input support.
+- [ ] Develop a basic filesystem.
+- [ ] Implement multitasking.
+- [ ] Build a basic command-line interface (CLI).
+
+---
+
 ## Current capabilities
 
 The current prototype can:
