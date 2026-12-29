@@ -1,5 +1,7 @@
 # Generated build files
 build/
+
+# vs files when I launch the project on Visual Studio (not Code)
 .vs/
 
 # Object files
