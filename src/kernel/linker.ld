@@ -1,7 +1,6 @@
 ENTRY(kernel_main)
 
-SECTIONS
-{
+SECTIONS {
     . = 1M;
 
     .text ALIGN(4K) :
