@@ -1,5 +1,5 @@
 # ==========================================
-# Configuration de BKos
+# BKos configuration
 # ==========================================
 
 ASM = nasm
@@ -24,7 +24,7 @@ CFLAGS = -ffreestanding \
 
 
 # ==========================================
-# Cibles principales
+# Main targets
 # ==========================================
 
 .PHONY: all clean
@@ -33,7 +33,7 @@ all: $(BUILD_DIR)/boot_floppy.img
 
 
 # ==========================================
-# Creation du dossier build
+# Create the build directory
 # ==========================================
 
 $(BUILD_DIR):
@@ -41,7 +41,7 @@ $(BUILD_DIR):
 
 
 # ==========================================
-# Compilation du bootloader
+# Bootloader compilation
 # ==========================================
 
 $(BUILD_DIR)/boot.bin: $(BOOT_DIR)/boot.asm | $(BUILD_DIR)
@@ -49,7 +49,7 @@ $(BUILD_DIR)/boot.bin: $(BOOT_DIR)/boot.asm | $(BUILD_DIR)
 
 
 # ==========================================
-# Compilation de Stage 2
+# Stage 2 compilation
 # ==========================================
 
 $(BUILD_DIR)/stage2.bin: $(BOOT_DIR)/stage2.asm | $(BUILD_DIR)
@@ -57,7 +57,7 @@ $(BUILD_DIR)/stage2.bin: $(BOOT_DIR)/stage2.asm | $(BUILD_DIR)
 
 
 # ==========================================
-# Compilation du Kernel
+# Kernel compilation
 # ==========================================
 
 $(BUILD_DIR)/kernel.o: $(KERNEL_DIR)/kernel.c | $(BUILD_DIR)
@@ -65,7 +65,7 @@ $(BUILD_DIR)/kernel.o: $(KERNEL_DIR)/kernel.c | $(BUILD_DIR)
 
 
 # ==========================================
-# Edition de liens du Kernel
+# Kernel linking
 # ==========================================
 
 $(BUILD_DIR)/kernel.elf: $(BUILD_DIR)/kernel.o $(KERNEL_DIR)/linker.ld
@@ -73,7 +73,7 @@ $(BUILD_DIR)/kernel.elf: $(BUILD_DIR)/kernel.o $(KERNEL_DIR)/linker.ld
 
 
 # ==========================================
-# Conversion du Kernel en binaire
+# Convert the kernel to a binary
 # ==========================================
 
 $(BUILD_DIR)/kernel.bin: $(BUILD_DIR)/kernel.elf
@@ -81,7 +81,7 @@ $(BUILD_DIR)/kernel.bin: $(BUILD_DIR)/kernel.elf
 
 
 # ==========================================
-# Creation de l'image disque
+# Create the disk image
 # ==========================================
 
 $(BUILD_DIR)/boot_floppy.img: $(BUILD_DIR)/boot.bin $(BUILD_DIR)/stage2.bin $(BUILD_DIR)/kernel.bin
@@ -102,7 +102,7 @@ $(BUILD_DIR)/boot_floppy.img: $(BUILD_DIR)/boot.bin $(BUILD_DIR)/stage2.bin $(BU
 
 
 # ==========================================
-# Nettoyage des fichiers compiles
+# Clean generated files
 # ==========================================
 
 clean:

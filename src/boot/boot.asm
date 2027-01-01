@@ -5,16 +5,16 @@ bits 16
 %define ENDL 0x0D, 0x0A
 
 ; ==========================================
-; Point d'entree
+; Entry point
 ; ==========================================
 
 start:
-    ; Normaliser CS
+    ; Normalize CS
     jmp 0x0000:main
 
 ; ==========================================
-; Affichage d'une chaine
-; DS:SI = adresse de la chaine
+; Display a string
+; DS:SI = string address
 ; ==========================================
 
 puts:
@@ -40,47 +40,47 @@ puts:
     ret
 
 ; ==========================================
-; Programme principal
+; Main program
 ; ==========================================
 
 main:
     cli
 
-    ; Initialisation des segments
+    ; Initialize the segments
     xor ax, ax
     mov ds, ax
     mov es, ax
     mov ss, ax
 
-    ; Initialisation de la pile
+    ; Initialize the stack
     mov sp, 0x7C00
 
-    ; Direction des chaines
+    ; Set the string direction flag
     cld
 
     sti
 
-    ; Sauvegarder le lecteur de demarrage
+    ; Save the boot drive
     mov [boot_drive], dl
 
-    ; Afficher le message
+    ; Display the message
     mov si, msg_loading
     call puts
 
 ; ==========================================
-; Lecture du secteur de Stage 2
+; Read the Stage 2 sectors
 ; ==========================================
 
     mov byte [disk_retries], 3
 
 .read_disk:
 
-    ; Adresse de chargement : 0000:7E00
+    ; Load address: 0000:7E00
     xor ax, ax
     mov es, ax
     mov bx, 0x7E00
 
-    ; Parametres de lecture CHS
+    ; CHS read parameters
     mov ah, 0x02
     mov al, 16
     mov ch, 0
@@ -90,15 +90,15 @@ main:
 
     int 0x13
 
-    ; Lecture reussie ?
+    ; Was the read successful?
     jnc .load_success
 
-    ; Reinitialiser le lecteur
+    ; Reset the disk drive
     xor ah, ah
     mov dl, [boot_drive]
     int 0x13
 
-    ; Diminuer le nombre de tentatives
+    ; Decrease the retry count
     dec byte [disk_retries]
     jnz .read_disk
 
@@ -106,11 +106,11 @@ main:
 
 .load_success:
 
-    ; Lancer Stage 2
+    ; Start Stage 2
     jmp 0x0000:0x7E00
 
 ; ==========================================
-; Gestion des erreurs
+; Error handling
 ; ==========================================
 
 disk_error:
@@ -123,7 +123,7 @@ disk_error:
     jmp .halt
 
 ; ==========================================
-; Donnees
+; Data
 ; ==========================================
 
 boot_drive:
@@ -139,7 +139,7 @@ msg_error:
     db "BKos: Disk read error!", ENDL, 0
 
 ; ==========================================
-; Signature de demarrage
+; Boot signature
 ; ==========================================
 
 times 510 - ($ - $$) db 0
