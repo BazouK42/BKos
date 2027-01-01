@@ -288,7 +288,7 @@ Please note that the implementation is experimental and may change as developmen
 
 ## License
 
-Copyright © 2027 BazouK42. All rights reserved.
+Copyright © 2026 BazouK42. All rights reserved.
 
 This repository does not grant an open-source license. Reuse, modification, and redistribution are not permitted without prior written permission, except where required or permitted by applicable law and GitHub's Terms of Service.
 
