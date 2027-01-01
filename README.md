@@ -6,6 +6,12 @@ BKos is an experimental operating-system project developed to explore low-level 
 
 The long-term goal is to build a custom 64-bit operating system, starting from a legacy BIOS bootloader and progressively implementing the core components of an OS.
 
+## BKos in action
+
+![BKos running in QEMU](docs/images/bkos-kernel-boot.png)
+
+*BKos successfully booting its first 64-bit C kernel in QEMU.*
+
 > [!WARNING]
 > **Development status: early prototype.** BKos currently boots through a custom BIOS bootloader, enters x86-64 long mode, loads a freestanding C kernel, and displays text through VGA text memory. It is not yet a general-purpose or daily-use operating system.
 
