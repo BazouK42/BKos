@@ -1,4 +1,14 @@
+extern unsigned char __bss_start[];
+extern unsigned char __bss_end[];
+
 void kernel_main(void) {
+    // Initialiser la section .bss, non incluse dans le fichier kernel.bin.
+    volatile unsigned char* bss = __bss_start;
+    while (bss < __bss_end) {
+        *bss = 0;
+        bss++;
+    }
+
     volatile unsigned short* video_memory = (unsigned short*)0xB8000;
 
     const char* message = "BKos: Kernel 64-bit started!";
