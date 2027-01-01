@@ -43,6 +43,9 @@ start:
 
     jc start_unsupported
 
+    ; Activer l'acces a la memoire au-dessus de 1 Mio
+    call enable_a20
+
     mov si, msg_supported
     call puts
 
@@ -57,6 +60,11 @@ start:
 start_unsupported:
     mov si, msg_unsupported
     call puts
+    
+.halt:
+    cli
+    hlt
+    jmp .halt
 
 start_continue:
     mov si, msg_ready
@@ -214,6 +222,27 @@ check_long_mode:
 
 check_long_mode_unsupported:
     stc
+    ret
+
+
+; ==========================================
+; Activation de la ligne A20
+; ==========================================
+
+enable_a20:
+    push ax
+
+    ; Methode BIOS (si prise en charge)
+    mov ax, 0x2401
+    int 0x15
+
+    ; Methode de secours via le port systeme 0x92
+    in al, 0x92
+    or al, 00000010b
+    and al, 11111110b
+    out 0x92, al
+
+    pop ax
     ret
 
 
@@ -531,77 +560,13 @@ execute_kernel:
     cld
     rep movsb
 
-    ; Vérifier .rodata dans la mémoire temporaire
-    cmp byte [0x11000], 0x42
-    jne source_error
-
-    ; Afficher SRC si correct
-    mov word [0xB81E0], 0x0F53
-    mov word [0xB81E2], 0x0F52
-    mov word [0xB81E4], 0x0F43
-
-    jmp source_continue
-
-source_error:
-    mov word [0xB81E0], 0x0F45
-    mov word [0xB81E2], 0x0F52
-    mov word [0xB81E4], 0x0F52
-
-source_continue:
-
-    ; Vérifier le premier octet de .rodata
-    cmp byte [0x101000], 0x42
-    jne rodata_error
-
-    ; Afficher DATA si la vérification réussit
-    mov word [0xB8140], 0x0F44
-    mov word [0xB8142], 0x0F41
-    mov word [0xB8144], 0x0F54
-    mov word [0xB8146], 0x0F41
-
-jmp rodata_continue
-
-rodata_error:
-    mov word [0xB8140], 0x0F45
-    mov word [0xB8142], 0x0F52
-    mov word [0xB8144], 0x0F52
-
-rodata_continue:
-
-    ; Vérifier le premier octet du Kernel
-    cmp byte [0x100000], 0x55
-    jne kernel_copy_error
-
-    ; Afficher OK sur la troisième ligne
-    mov word [0xB8140], 0x0F4F
-    mov word [0xB8142], 0x0F4B
-
-    jmp kernel_copy_continue
-
-kernel_copy_error:
-    mov word [0xB80A0], 0x0F45
-    mov word [0xB80A2], 0x0F52
-
-kernel_copy_continue:
-
-    ; Initialiser la pile
+    ; La copie du noyau est terminee.
+    ; Initialiser la pile avant l'appel C
     mov rsp, 0x90000
-
-    ; Message de diagnostic : appel du noyau
-    mov word [0xB80A0], 0x0F43
-    mov word [0xB80A2], 0x0F41
-    mov word [0xB80A4], 0x0F4C
-    mov word [0xB80A6], 0x0F4C
 
     ; Appeler kernel_main()
     mov rax, 0x100000
     call rax
-
-    ; Message si le noyau retourne
-    mov word [0xB80A0], 0x0F52
-    mov word [0xB80A2], 0x0F45
-    mov word [0xB80A4], 0x0F54
-    mov word [0xB80A6], 0x0F52
 
     ; Arret si le Kernel retourne
     jmp long_mode_halt

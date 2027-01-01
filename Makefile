@@ -85,13 +85,20 @@ $(BUILD_DIR)/kernel.bin: $(BUILD_DIR)/kernel.elf
 # ==========================================
 
 $(BUILD_DIR)/boot_floppy.img: $(BUILD_DIR)/boot.bin $(BUILD_DIR)/stage2.bin $(BUILD_DIR)/kernel.bin
-	@test "$$(wc -c < $(BUILD_DIR)/stage2.bin)" -le 8192 || \
-		(echo "ERROR: stage2.bin exceeds 8192 bytes"; exit 1)
-
-	cp $(BUILD_DIR)/boot.bin $@
-	truncate -s 1440k $@
-	dd if=$(BUILD_DIR)/stage2.bin of=$@ bs=512 seek=1 conv=notrunc status=none
-	dd if=$(BUILD_DIR)/kernel.bin of=$@ bs=512 seek=17 conv=notrunc status=none
+	@stage2_size=$$(wc -c < $(BUILD_DIR)/stage2.bin); \
+	if [ "$$stage2_size" -gt 8192 ]; then \
+		echo "ERROR: stage2.bin exceeds 8192 bytes"; \
+		exit 1; \
+	fi
+	@kernel_size=$$(wc -c < $(BUILD_DIR)/kernel.bin); \
+	if [ "$$kernel_size" -gt 4608 ]; then \
+		echo "ERROR: kernel.bin exceeds 4608 bytes (9 sectors)"; \
+		exit 1; \
+	fi
+	@cp $(BUILD_DIR)/boot.bin $@
+	@truncate -s 1440k $@
+	@dd if=$(BUILD_DIR)/stage2.bin of=$@ bs=512 seek=1 conv=notrunc status=none
+	@dd if=$(BUILD_DIR)/kernel.bin of=$@ bs=512 seek=17 conv=notrunc status=none
 
 
 # ==========================================

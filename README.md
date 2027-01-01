@@ -33,13 +33,13 @@ The long-term goal is to build a custom 64-bit operating system, starting from a
 - [x] Load and execute the kernel in 64-bit mode.
 - [x] Implement kernel screen output.
 
-### Next: stabilize the boot process
+### Completed: boot stabilization
 
-- [ ] Explicitly enable the A20 line (currently relies on the firmware).
-- [ ] Halt cleanly when the CPU does not support long mode (Stage 2 currently continues).
-- [ ] Make the build fail if the kernel exceeds the 9 sectors loaded by Stage 2.
-- [ ] Zero the kernel's `.bss` section before calling `kernel_main()`.
-- [ ] Remove the temporary debug output from Stage 2.
+- [x] Explicitly enable the A20 line before entering protected mode.
+- [x] Halt safely when the CPU does not support long mode.
+- [x] Check that Stage 2 and the kernel fit within the sectors loaded by the boot process.
+- [x] Zero the kernel's `.bss` section before normal kernel execution.
+- [x] Remove temporary diagnostic characters from the screen output.
 
 ### Upcoming features
 
@@ -246,7 +246,6 @@ The current prototype has been manually tested in QEMU.
 - **QEMU-focused testing:** compatibility with physical hardware has not been established.
 - **Fixed kernel size:** Stage 2 currently reads and copies exactly 9 sectors (4,608 bytes) for the kernel. A larger kernel requires updating the loader and disk-image layout.
 - **Limited memory mapping:** only the first 2 MiB are identity-mapped by the initial paging setup.
-- **Temporary diagnostics:** Stage 2 still contains debug text used while validating kernel loading and execution.
 - **No general-purpose OS services yet:** there is no interrupt/exception framework, memory manager, keyboard driver, filesystem, multitasking system, or shell.
 
 A successful QEMU boot demonstrates that the current prototype reaches and executes its C kernel. It does not imply that BKos is complete or suitable for everyday use.
@@ -283,7 +282,7 @@ Please note that the implementation is experimental and may change as developmen
 
 ## License
 
-Copyright © 2026 BazouK42. All rights reserved.
+Copyright © 2027 BazouK42. All rights reserved.
 
 This repository does not grant an open-source license. Reuse, modification, and redistribution are not permitted without prior written permission, except where required or permitted by applicable law and GitHub's Terms of Service.
 
