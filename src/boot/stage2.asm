@@ -57,6 +57,11 @@ start:
 start_unsupported:
     mov si, msg_unsupported
     call puts
+    
+.halt:
+    cli
+    hlt
+    jmp .halt
 
 start_continue:
     mov si, msg_ready
