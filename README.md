@@ -164,6 +164,9 @@ BKos/
 ├── build/                 # Generated build artifacts (not tracked)
 ├── Makefile               # Build rules
 ├── .gitignore             # Excludes generated files
+├── docs/
+    └── images/
+        └── bkos-boot.png  # The image you can see at the top of this file
 └── README.md
 ```
 
