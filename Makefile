@@ -85,8 +85,11 @@ $(BUILD_DIR)/kernel.bin: $(BUILD_DIR)/kernel.elf
 # ==========================================
 
 $(BUILD_DIR)/boot_floppy.img: $(BUILD_DIR)/boot.bin $(BUILD_DIR)/stage2.bin $(BUILD_DIR)/kernel.bin
-	@test "$$(wc -c < $(BUILD_DIR)/stage2.bin)" -le 8192 || \
+	@test "$(wc -c < $(BUILD_DIR)/stage2.bin)" -le 8192 || \
 		(echo "ERROR: stage2.bin exceeds 8192 bytes"; exit 1)
+
+	@test "$(wc -c < $(BUILD_DIR)/kernel.bin)" -le 4608 || \
+		(echo "ERROR: kernel.bin exceeds 4608 bytes (9 sectors)"; exit 1)
 
 	cp $(BUILD_DIR)/boot.bin $@
 	truncate -s 1440k $@
