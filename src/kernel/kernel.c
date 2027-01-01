@@ -11,6 +11,11 @@ void kernel_main(void) {
 
     volatile unsigned short* video_memory = (unsigned short*)0xB8000;
 
+    // Effacer la premiere ligne de l'ecran VGA avant d'afficher le message.
+    for (int i = 0; i < 80; i++) {
+        video_memory[i] = 0x0F20;
+    }
+
     const char* message = "BKos: Kernel 64-bit started!";
 
     // Afficher le message du noyau
