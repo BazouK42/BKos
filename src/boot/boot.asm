@@ -14,7 +14,7 @@ start:
 
 ; ==========================================
 ; Display a string
-; DS:SI = adresse de la chaine
+; DS:SI = string address
 ; ==========================================
 
 puts:

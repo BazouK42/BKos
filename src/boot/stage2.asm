@@ -522,7 +522,7 @@ long_mode_entry:
     ; Initialize the stack
     mov rsp, 0x90000
 
-    ; Effacer l'ecran
+    ; Clear the screen
     mov rdi, 0xB8000
     mov rcx, 80 * 25
     mov ax, 0x0F20
