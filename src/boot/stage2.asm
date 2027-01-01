@@ -7,7 +7,7 @@ bits 16
 %define PD_ADDRESS   0x3000
 
 ; ==========================================
-; Point d'entree de Stage 2
+; Stage 2 entry point
 ; ==========================================
 
 start:
@@ -23,11 +23,11 @@ start:
     cld
     sti
 
-    ; Message de demarrage
+    ; Startup message
     mov si, msg_loaded
     call puts
 
-    ; Charger le noyau depuis le disque boot
+    ; Load the kernel from the boot disk
     mov si, msg_kernel_loading
     call puts
 
@@ -38,18 +38,18 @@ start:
     mov si, msg_kernel_loaded
     call puts
 
-    ; Verifier le mode 64 bits
+    ; Check for 64-bit mode support
     call check_long_mode
 
     jc start_unsupported
 
-    ; Activer l'acces a la memoire au-dessus de 1 Mio
+    ; Enable access to memory above 1 MiB
     call enable_a20
 
     mov si, msg_supported
     call puts
 
-    ; Charger la GDT
+    ; Load the GDT
     call load_gdt
 
     mov si, msg_gdt_loaded
@@ -70,7 +70,7 @@ start_continue:
     mov si, msg_ready
     call puts
 
-    ; Passer en mode protege 32 bits
+    ; Enter 32-bit protected mode
     call enter_protected_mode
 
 .halt:
@@ -79,7 +79,7 @@ start_continue:
     jmp .halt
 
 ; ==========================================
-; Chargement du Kernel depuis le disque
+; Load the kernel from disk
 ; ==========================================
 
 load_kernel:
@@ -87,7 +87,7 @@ load_kernel:
     mov byte [disk_retries], 3
 
 ; ------------------------------------------
-; Lire le premier secteur (secteur 18)
+; Read the first sector (sector 18)
 ; ------------------------------------------
 
 .read_first:
@@ -116,7 +116,7 @@ load_kernel:
     ret
 
 ; ------------------------------------------
-; Lire les 8 secteurs suivants
+; Read the next 8 sectors
 ; ------------------------------------------
 
 .read_second:
@@ -151,7 +151,7 @@ load_kernel:
 
 
 ; ==========================================
-; Reinitialisation du lecteur
+; Reset the disk drive
 ; ==========================================
 
 reset_disk:
@@ -163,7 +163,7 @@ reset_disk:
     ret
 
 ; ==========================================
-; Gestion des erreurs de chargement
+; Handle kernel loading errors
 ; ==========================================
 
 kernel_load_error:
@@ -177,12 +177,12 @@ kernel_load_error:
     jmp .halt
 
 ; ==========================================
-; Detection du mode long 64 bits
+; Detect 64-bit long mode support
 ; ==========================================
 
 check_long_mode:
 
-    ; Verifier la disponibilite de CPUID
+    ; Check whether CPUID is available
     pushfd
     pop eax
 
@@ -203,14 +203,14 @@ check_long_mode:
 
     jz check_long_mode_unsupported
 
-    ; Verifier les fonctions CPUID etendues
+    ; Check the extended CPUID functions
     mov eax, 0x80000000
     cpuid
 
     cmp eax, 0x80000001
     jb check_long_mode_unsupported
 
-    ; Verifier le bit Long Mode
+    ; Check the Long Mode bit
     mov eax, 0x80000001
     cpuid
 
@@ -226,17 +226,17 @@ check_long_mode_unsupported:
 
 
 ; ==========================================
-; Activation de la ligne A20
+; Enable the A20 line
 ; ==========================================
 
 enable_a20:
     push ax
 
-    ; Methode BIOS (si prise en charge)
+    ; BIOS method (if supported)
     mov ax, 0x2401
     int 0x15
 
-    ; Methode de secours via le port systeme 0x92
+    ; Fallback method using system control port 0x92
     in al, 0x92
     or al, 00000010b
     and al, 11111110b
@@ -247,7 +247,7 @@ enable_a20:
 
 
 ; ==========================================
-; Chargement de la GDT
+; Load the GDT
 ; ==========================================
 
 load_gdt:
@@ -256,7 +256,7 @@ load_gdt:
 
 
 ; ==========================================
-; Fonction d'affichage
+; Display function
 ; ==========================================
 
 puts:
@@ -290,7 +290,7 @@ disk_retries:
 
 
 ; ==========================================
-; Suite de stage 2
+; End of Stage 2
 ; ==========================================
 
 ; ==========================================
@@ -333,58 +333,58 @@ align 8
 
 gdt_start:
 
-; Descripteur nul
+; Null descriptor
 gdt_null:
     dq 0
 
-; Segment de code 32 bits
+; 32-bit code segment
 gdt_code_32:
     dq 0x00CF9A000000FFFF
 
-; Segment de donnees 32 bits
+; 32-bit data segment
 gdt_data_32:
     dq 0x00CF92000000FFFF
 
-; Segment de code 64 bits
+; 64-bit code segment
 gdt_code_64:
     dq 0x00AF9A000000FFFF
 
-; Segment de donnees 64 bits
+; 64-bit data segment
 gdt_data_64:
     dq 0x00CF92000000FFFF
 
 gdt_end:
 
-; Descripteur de la GDT
+; GDT descriptor
 gdt_descriptor:
     dw gdt_end - gdt_start - 1
     dd gdt_start
 
 ; ==========================================
-; Passage en mode protege 32 bits
+; Enter 32-bit protected mode
 ; ==========================================
 
 enter_protected_mode:
 
     cli
 
-    ; Activer le bit PE du registre CR0
+    ; Set the PE bit in CR0
     mov eax, cr0
     or eax, 1
     mov cr0, eax
 
-    ; Saut lointain vers le segment de code 32 bits
+    ; Far jump to the 32-bit code segment
     jmp dword 0x08:protected_mode_entry
 
 ; ==========================================
-; Mode protege 32 bits
+; 32-bit protected mode
 ; ==========================================
 
 bits 32
 
 protected_mode_entry:
 
-    ; Initialiser les segments de donnees
+    ; Initialize the data segments
     mov ax, 0x10
     mov ds, ax
     mov es, ax
@@ -392,20 +392,20 @@ protected_mode_entry:
     mov gs, ax
     mov ss, ax
 
-    ; Initialiser la pile
+    ; Initialize the stack
     mov esp, 0x90000
 
-    ; Effacer l'ecran VGA (80 colonnes x 25 lignes)
+    ; Clear the VGA screen (80 columns x 25 rows)
     mov edi, 0xB8000
     mov ecx, 80 * 25
     mov ax, 0x0F20
     cld
     rep stosw
 
-    ; Reinitialiser la position d'affichage
+    ; Reset the display position
     mov edi, 0xB8000
 
-    ; Afficher un message dans la memoire VGA
+    ; Display a message in VGA memory
     mov esi, protected_message
 
 .print:
@@ -413,10 +413,10 @@ protected_mode_entry:
     test al, al
     jz enter_long_mode
 
-    ; Caractere
+    ; Character
     mov [edi], al
 
-    ; Attribut : texte blanc sur fond noir
+    ; Attribute: white text on a black background
     mov byte [edi + 1], 0x0F
 
     add edi, 2
@@ -429,12 +429,12 @@ protected_halt:
     hlt
     jmp .halt
 
-; Message VGA
+; VGA message
 protected_message:
     db "BKos: Protected mode 32-bit active!", 0
 
 ; ==========================================
-; Preparation du mode long 64 bits
+; Prepare 64-bit long mode
 ; ==========================================
 
 enter_long_mode:
@@ -442,7 +442,7 @@ enter_long_mode:
     cli
 
     ; --------------------------------------
-    ; 1. Nettoyer les tables de pages
+    ; 1. Clear the page tables
     ; --------------------------------------
 
     mov edi, PML4_ADDRESS
@@ -452,7 +452,7 @@ enter_long_mode:
     rep stosd
 
     ; --------------------------------------
-    ; 2. Connecter les tables
+    ; 2. Link the page tables
     ; --------------------------------------
 
     ; PML4[0] -> PDPT
@@ -461,12 +461,12 @@ enter_long_mode:
     ; PDPT[0] -> PD
     mov dword [PDPT_ADDRESS], PD_ADDRESS | 0x03
 
-    ; PD[0] -> page de 2 Mio
+    ; PD[0] -> 2 MiB page
     ; Present + Read/Write + Page Size
     mov dword [PD_ADDRESS], 0x00000083
 
     ; --------------------------------------
-    ; 3. Activer PAE et PSE
+    ; 3. Enable PAE and PSE
     ; --------------------------------------
 
     mov eax, cr4
@@ -474,14 +474,14 @@ enter_long_mode:
     mov cr4, eax
 
     ; --------------------------------------
-    ; 4. Charger l'adresse de PML4
+    ; 4. Load the PML4 address
     ; --------------------------------------
 
     mov eax, PML4_ADDRESS
     mov cr3, eax
 
     ; --------------------------------------
-    ; 5. Activer Long Mode dans EFER
+    ; 5. Enable Long Mode in EFER
     ; --------------------------------------
 
     mov ecx, 0xC0000080
@@ -492,7 +492,7 @@ enter_long_mode:
     wrmsr
 
     ; --------------------------------------
-    ; 6. Activer la pagination
+    ; 6. Enable paging
     ; --------------------------------------
 
     mov eax, cr0
@@ -500,26 +500,26 @@ enter_long_mode:
     mov cr0, eax
 
     ; --------------------------------------
-    ; 7. Saut vers le code 64 bits
+    ; 7. Jump to 64-bit code
     ; --------------------------------------
 
     jmp 0x18:long_mode_entry
 
 ; ==========================================
-; Mode long 64 bits
+; 64-bit long mode
 ; ==========================================
 
 bits 64
 
 long_mode_entry:
 
-    ; Initialiser les segments de donnees
+    ; Initialize the data segments
     mov ax, 0x20
     mov ds, ax
     mov es, ax
     mov ss, ax
 
-    ; Initialiser la pile
+    ; Initialize the stack
     mov rsp, 0x90000
 
     ; Effacer l'ecran
@@ -529,7 +529,7 @@ long_mode_entry:
     cld
     rep stosw
 
-    ; Afficher le message
+    ; Display the message
     mov rdi, 0xB8000
     mov rsi, long_mode_message
 
@@ -547,12 +547,12 @@ long_mode_entry:
 
 
 ; ==========================================
-; Execution du Kernel C
+; Execute the C kernel
 ; ==========================================
 
 execute_kernel:
 
-    ; Copier le Kernel vers 0x100000
+    ; Copy the kernel to 0x100000
     mov rsi, 0x10000
     mov rdi, 0x100000
     mov rcx, 9 * 512
@@ -560,15 +560,15 @@ execute_kernel:
     cld
     rep movsb
 
-    ; La copie du noyau est terminee.
-    ; Initialiser la pile avant l'appel C
+    ; The kernel copy is complete.
+    ; Initialize the stack before calling C
     mov rsp, 0x90000
 
-    ; Appeler kernel_main()
+    ; Call kernel_main()
     mov rax, 0x100000
     call rax
 
-    ; Arret si le Kernel retourne
+    ; Halt if the kernel returns
     jmp long_mode_halt
 
 
